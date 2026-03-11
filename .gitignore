@@ -1,0 +1,7 @@
+outputs/
+results.tsv
+*.png
+best_prompt_config.md
+experiment_history.json
+__pycache__/
+.ipynb_checkpoints/
