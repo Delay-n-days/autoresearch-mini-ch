@@ -1,9 +1,9 @@
 """
-Fixed infrastructure for AutoData Research.
-Equivalent to Karpathy's prepare.py — does NOT change between experiments.
+AutoData 研究的固定基础设施。
+等同于 Karpathy 的 prepare.py — 不在实验间更改。
 
-Contains: data generation, fine-tuning, evaluation, scoring functions.
-All globals replaced by PipelineContext passed to every function.
+包含：数据生成、微调、评估、评分函数。
+所有全局变量被替换为传递到每个函数的 PipelineContext。
 """
 
 import os
@@ -18,7 +18,7 @@ import anthropic
 
 @dataclass
 class PipelineContext:
-    """Replaces all globals. Passed to every pipeline function."""
+    """替换所有全局变量。传递到每个管道函数。"""
     client: anthropic.Anthropic
     base_model: str
     generator_model: str
@@ -33,9 +33,9 @@ class PipelineContext:
 
 def generate_synthetic_data(prompt_config: str, num_examples: int, ctx: PipelineContext) -> List[Dict]:
     """
-    Generate synthetic training data using Claude.
-    This is the equivalent of 'running train.py' in autoresearch,
-    but instead of training, we're generating training DATA.
+    使用 Claude 生成合成训练数据。
+    这等同于 autoresearch 中"运行 train.py"，
+    但我们不是训练，而是生成训练数据。
     """
     batch_size = 10
     all_examples = []
@@ -51,16 +51,16 @@ def generate_synthetic_data(prompt_config: str, num_examples: int, ctx: Pipeline
                 model=ctx.generator_model,
                 max_tokens=8192,
                 temperature=0.95,
-                system="You are a synthetic data generator. Output ONLY valid JSON arrays. No markdown, no explanation, no code fences.",
+                system="您是合成数据生成器。仅输出有效的 JSON 数组。无 markdown、无说明、无代码栅栏。",
                 messages=[{
                     "role": "user",
-                    "content": f"""Using the following data generation configuration, generate exactly {remaining} training examples.
+                    "content": f"""使用以下数据生成配置，生成恰好 {remaining} 个训练示例。
 
 {prompt_config}
 
-CRITICAL: Output ONLY a JSON array of {remaining} example objects. Each object must have "instruction", "input", and "output" fields. The "output" field must be a valid JSON STRING (not a nested object).
+关键：仅输出 {remaining} 个示例对象的 JSON 数组。每个对象必须有"instruction"、"input"和"output"字段。"output"字段必须是有效的 JSON 字符串（不是嵌套对象）。
 
-This is batch {batch_idx + 1} of {num_batches}. Ensure this batch covers DIFFERENT scenarios than typical examples. {"Focus on edge cases and unusual formats." if batch_idx > num_batches // 2 else "Focus on common, representative examples."}"""
+这是 {num_batches} 中的第 {batch_idx + 1} 批。确保此批涵盖不同的情景。{"关注边界情况和不寻常的格式。" if batch_idx > num_batches // 2 else "关注常见的、代表性的示例。"}"""
                 }]
             )
 
@@ -74,31 +74,31 @@ This is batch {batch_idx + 1} of {num_batches}. Ensure this batch covers DIFFERE
             elif isinstance(examples, dict):
                 all_examples.append(examples)
 
-            print(f"  Batch {batch_idx + 1}/{num_batches}: Generated {len(examples)} examples")
+            print(f"  批次 {batch_idx + 1}/{num_batches}：生成了 {len(examples)} 个示例")
 
         except json.JSONDecodeError as e:
-            print(f"  Batch {batch_idx + 1}: JSON parse error - {e}")
+            print(f"  批次 {batch_idx + 1}：JSON 解析错误 - {e}")
             try:
                 match = re.search(r'\[.*\]', text, re.DOTALL)
                 if match:
                     examples = json.loads(match.group())
                     all_examples.extend(examples[:remaining])
-                    print(f"    Recovered {len(examples)} examples from partial response")
+                    print(f"    从部分响应恢复了 {len(examples)} 个示例")
             except Exception:
-                print(f"    Could not recover. Skipping batch.")
+                print(f"    无法恢复。跳过批次。")
                 continue
         except Exception as e:
-            print(f"  Batch {batch_idx + 1}: Error - {e}")
+            print(f"  批次 {batch_idx + 1}：错误 - {e}")
             continue
 
-    print(f"  Total generated: {len(all_examples)} examples")
+    print(f"  总共生成：{len(all_examples)} 个示例")
     return all_examples
 
 
 def finetune_model(training_data: List[Dict], ctx: PipelineContext) -> tuple:
     """
-    Fine-tune a small model using Unsloth with LoRA.
-    Returns (model, tokenizer, train_stats).
+    使用 Unsloth 和 LoRA 微调小型模型。
+    返回 (model, tokenizer, train_stats)。
     """
     import torch
     from unsloth import FastLanguageModel
@@ -106,7 +106,7 @@ def finetune_model(training_data: List[Dict], ctx: PipelineContext) -> tuple:
     from trl import SFTConfig, SFTTrainer
     from datasets import Dataset
 
-    print(f"  Loading base model: {ctx.base_model}")
+    print(f"  加载基础模型：{ctx.base_model}")
     model, tokenizer = FastLanguageModel.from_pretrained(
         model_name=ctx.base_model,
         max_seq_length=ctx.max_seq_length,
@@ -161,7 +161,7 @@ def finetune_model(training_data: List[Dict], ctx: PipelineContext) -> tuple:
     if len(formatted) < 10:
         raise ValueError(f"Only {len(formatted)} valid examples after formatting. Need at least 10.")
 
-    print(f"  Formatted {len(formatted)} training examples")
+    print(f"  格式化了 {len(formatted)} 个训练示例")
     dataset = Dataset.from_list(formatted)
 
     trainer = SFTTrainer(
@@ -189,19 +189,19 @@ def finetune_model(training_data: List[Dict], ctx: PipelineContext) -> tuple:
         ),
     )
 
-    print(f"  Training for {ctx.max_training_steps} steps...")
+    print(f"  为 {ctx.max_training_steps} 步训练...")
     t0 = time.time()
     stats = trainer.train()
     train_time = time.time() - t0
-    print(f"  Training complete in {train_time:.1f}s. Loss: {stats.training_loss:.4f}")
+    print(f"  训练在 {train_time:.1f}s 中完成。损失：{stats.training_loss:.4f}")
 
     return model, tokenizer, {"training_loss": stats.training_loss, "train_time_s": train_time}
 
 
 def evaluate_model(model, tokenizer, validation_set: List[Dict], ctx: PipelineContext) -> Tuple[float, List[Dict]]:
     """
-    Evaluate the fine-tuned model on the hidden validation set.
-    Returns (accuracy, detailed_results).
+    在隐藏的验证集上评估微调后的模型。
+    返回 (accuracy, detailed_results)。
     """
     import torch
     from unsloth import FastLanguageModel
@@ -254,12 +254,12 @@ def evaluate_model(model, tokenizer, validation_set: List[Dict], ctx: PipelineCo
         })
 
     accuracy = sum(scores) / len(scores) if scores else 0.0
-    print(f"  Evaluation: {accuracy:.1%} accuracy ({sum(1 for s in scores if s >= 0.7)}/{len(scores)} good)")
+    print(f"  评估：{accuracy:.1%} 精度（{sum(1 for s in scores if s >= 0.7)}/{len(scores)} 好）")
     return accuracy, results
 
 
 def llm_judge_score(model_output: str, expected_output: str, ctx: PipelineContext) -> Tuple[float, str]:
-    """Use Claude to judge output quality. Returns (score, reason)."""
+    """使用 Claude 判断输出质量。返回 (score, reason)。"""
     try:
         response = ctx.client.messages.create(
             model=ctx.judge_model,
@@ -267,22 +267,22 @@ def llm_judge_score(model_output: str, expected_output: str, ctx: PipelineContex
             temperature=0.0,
             messages=[{
                 "role": "user",
-                "content": f"""Compare the model's extraction with the expected extraction for a structured information extraction task.
+                "content": f"""比较结构化信息提取任务的模型提取与预期提取。
 
-Expected output:
+预期输出：
 {expected_output}
 
-Model output:
+模型输出：
 {model_output}
 
-Score from 0.0 to 1.0:
-- 1.0: All key fields correct with accurate values
-- 0.75: Most fields correct, minor value differences
-- 0.5: Some fields correct, some missing or wrong
-- 0.25: Few correct fields, mostly wrong
-- 0.0: Completely wrong, unparseable, or empty
+从 0.0 到 1.0 评分：
+- 1.0：所有关键字段正确且值准确
+- 0.75：大多数字段正确，值差异较小
+- 0.5：某些字段正确，某些缺失或错误
+- 0.25：几个字段正确，大多数错误
+- 0.0：完全错误、无法解析或为空
 
-Output ONLY valid JSON: {{"score": <float>, "reason": "<15 words max>"}}"""
+仅输出有效的 JSON：{{"score": <float>, "reason": "<15 个单词最多>"}}"""
             }]
         )
         text = response.content[0].text.strip()
@@ -295,7 +295,7 @@ Output ONLY valid JSON: {{"score": <float>, "reason": "<15 words max>"}}"""
 
 
 def field_overlap_score(model_output: str, expected_output: str) -> Tuple[float, str]:
-    """Compute field overlap between model output and expected output. Pure function."""
+    """计算模型输出和预期输出之间的字段重叠。纯函数。"""
     try:
         model_json = json.loads(model_output)
         expected_json = json.loads(expected_output)
@@ -306,14 +306,14 @@ def field_overlap_score(model_output: str, expected_output: str) -> Tuple[float,
                 model_json = json.loads(match.group())
                 expected_json = json.loads(expected_output)
             else:
-                return 0.0, "Could not parse model output as JSON"
+                return 0.0, "无法将模型输出解析为 JSON"
         except Exception:
-            return 0.0, "Could not parse model output as JSON"
+            return 0.0, "无法将模型输出解析为 JSON"
 
     expected_keys = set(expected_json.keys())
     model_keys = set(model_json.keys())
     if not expected_keys:
-        return 1.0 if not model_keys else 0.5, "Empty expected output"
+        return 1.0 if not model_keys else 0.5, "预期输出为空"
 
     correct_keys = expected_keys & model_keys
     key_score = len(correct_keys) / len(expected_keys)
@@ -329,4 +329,4 @@ def field_overlap_score(model_output: str, expected_output: str) -> Tuple[float,
 
     value_score = sum(value_scores) / len(value_scores) if value_scores else 0
     final_score = 0.5 * key_score + 0.5 * value_score
-    return round(final_score, 2), f"{len(correct_keys)}/{len(expected_keys)} keys matched"
+    return round(final_score, 2), f"{len(correct_keys)}/{len(expected_keys)} 个关键字匹配"

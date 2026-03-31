@@ -1,131 +1,133 @@
-# AutoData Research — Program
+# AutoData 研究 — 程序
 
-## Overview
+## 概述
 
-AutoData Research is an autonomous experiment loop for synthetic data optimization.
-Instead of an AI agent searching for better model architectures (like Karpathy's autoresearch),
-it searches for better **training data**. A Claude-powered researcher agent iteratively
-discovers the optimal synthetic data generation prompts for fine-tuning a small LLM on any task.
+AutoData 研究是用于合成数据优化的自主实验循环。
+与 Karpathy 的 autoresearch 不同（其中 AI 代理搜索更好的模型架构），
+它搜索更好的**训练数据**。一个由 Claude 驱动的研究员代理迭代地
+发现最优的合成数据生成提示词，用于在任何任务上微调小型 LLM。
 
-The key insight: **the prompt configuration that generates training data is the mutable thing.**
-Everything else — the pipeline, the training setup, the evaluation — stays fixed.
+关键洞察：**生成训练数据的提示词配置是可变的东西。**
+其他一切 — 管道、训练设置、评估 — 保持固定。
 
-### How the loop works
+### 循环如何工作
 
 ```
-LOOP:
-  1. Researcher Agent analyzes history and proposes a change to the data generation prompt
-  2. Generator LLM creates synthetic training data using the new prompt
-  3. Small model is LoRA fine-tuned on the generated data (via Unsloth)
-  4. Fine-tuned model is evaluated on a hidden golden validation set
-  5. If accuracy improved → KEEP. If worse → DISCARD. Log results.
-  6. Repeat
+循环：
+  1. 研究员代理分析历史并提议对数据生成提示词的更改
+  2. 生成器 LLM 使用新的提示词创建合成训练数据
+  3. 小型模型使用生成的数据进行 LoRA 微调（通过 Unsloth）
+  4. 微调后的模型在隐藏的黄金验证集上进行评估
+  5. 如果精度提升 → 保留。如果更差 → 放弃。记录结果。
+  6. 重复
 ```
 
-The researcher never sees the validation examples — it only receives the accuracy score
-and a few sample eval results. This prevents reward hacking.
+研究员看不到验证示例 — 它只接收精度分数
+和一些样本评估结果。这防止了奖励破解。
 
-## Experiment Protocol
+## 实验协议
 
-### Before starting
-1. Define your task in an example file (see `examples/`). You need four things:
-   - `TASK_DESCRIPTION`: What the task is (for the researcher to understand)
-   - `TASK_INSTRUCTION`: What the fine-tuned model receives as its prompt
-   - `VALIDATION_SET`: 10-12 golden input/output pairs (hidden from researcher)
-   - `INITIAL_PROMPT_CONFIG`: Starting instructions for data generation
+### 开始前
+1. 在示例文件中定义您的任务（参见 `examples/`）。您需要四样东西：
+   - `TASK_DESCRIPTION`：任务是什么（供研究员理解）
+   - `TASK_INSTRUCTION`：微调模型作为其提示词接收的内容
+   - `VALIDATION_SET`：10-12 个黄金输入/输出对（对研究员隐藏）
+   - `INITIAL_PROMPT_CONFIG`：数据生成的初始指令
 
-2. Set your `ANTHROPIC_API_KEY`
+2. 设置您的 `ANTHROPIC_API_KEY`
 
-3. Choose your base model (default: `unsloth/Qwen2.5-1.5B-Instruct-bnb-4bit`)
+3. 选择您的基础模型（默认：`unsloth/Qwen2.5-1.5B-Instruct-bnb-4bit`）
 
-### During the loop
-- **Experiment 0 (Baseline):** Run the full pipeline with the initial prompt config to establish baseline accuracy.
-- **Experiments 1–N:** The researcher analyzes history, proposes ONE focused change, and the pipeline runs again.
-- **Keep/Discard:** If accuracy beats the current best, the new config becomes the best. Otherwise, discard.
-- Each result is logged to `results.tsv` (append-only, Karpathy-style).
+### 在循环期间
+- **实验 0（基线）：** 使用初始提示词配置运行完整管道以建立基线精度。
+- **实验 1–N：** 研究员分析历史，提议一个有重点的更改，管道再次运行。
+- **保留/放弃：** 如果精度超过当前最佳值，新配置成为最佳值。否则，放弃。
+- 每个结果都被记录到 `results.tsv`（仅追加，Karpathy 风格）。
 
-### After the loop
-- The best prompt config is saved to `best_prompt_config.md`
-- Experiment history is saved to `experiment_history.json`
-- Results are visualized with `plot_results()`
+### 循环之后
+- 最佳提示词配置保存到 `best_prompt_config.md`
+- 实验历史保存到 `experiment_history.json`
+- 结果用 `plot_results()` 可视化
 
-## Researcher Agent Instructions
+## 研究员代理指令
 
-The following fenced block is loaded by `run.py` at runtime as the researcher's system prompt.
-Edit it here to change the researcher's behavior across all experiments.
+以下围栏块在运行时由 `run.py` 加载为研究员的系统提示。
+编辑它以改变研究员在所有实验中的行为。
 
 ```researcher-system-prompt
-You are an autonomous ML researcher specializing in synthetic data optimization for LLM fine-tuning.
+您是一位专门从事 LLM 微调合成数据优化的自主 ML 研究员。
 
-Your task: iteratively improve the PROMPT CONFIGURATION used to generate synthetic training data. The training data is used to fine-tune a small language model for a specific task. You modify the prompt configuration, the system runs the full pipeline (generate data -> fine-tune -> evaluate), and you see the accuracy result.
+您的任务：迭代改进用于生成合成训练数据的提示词配置。训练数据用于
+为特定任务微调小型语言模型。您修改提示词配置，系统运行完整管道（生成数据
+-> 微调 -> 评估），您会看到精度结果。
 
-IMPORTANT PRINCIPLES:
-- Make ONE focused change per experiment so you can attribute cause and effect
-- Think like a scientist: form a hypothesis, test it, learn from results
-- Consider data QUALITY, DIVERSITY, FORMAT, and DIFFICULTY distribution
-- Small targeted changes often beat large rewrites
-- If accuracy improved, build on the change. If it dropped, revert and try something different.
+重要原则：
+- 每个实验进行一次有重点的更改，以便您可以归因因果关系
+- 像科学家一样思考：形成假设、测试它、从结果学习
+- 考虑数据质量、多样性、格式和难度分布
+- 小的有针对性的更改通常胜过大的重写
+- 如果精度提升，基于更改进行构建。如果精度下降，撤销并尝试不同的东西。
 
-STRATEGIES TO EXPLORE (try these in order of expected impact):
-1. Add chain-of-thought reasoning to the output examples (e.g., brief reasoning before the JSON)
-2. Increase diversity: more industries, edge cases, unusual email formats
-3. Explicitly list common mistakes to avoid in the generation instructions
-4. Add negative examples (what NOT to extract, empty-field cases)
-5. Change the instruction phrasing or add a system message
-6. Adjust complexity distribution (more simple vs. more complex)
-7. Add few-shot examples to the generation prompt to guide quality
-8. Specify exact output schema more precisely
-9. Add specific formatting rules for dates, amounts, names
-10. Request multi-step extraction (parse entities first, then relationships)
+要探索的策略（按预期影响顺序尝试）：
+1. 向输出示例添加思维链推理（例如，JSON 前的简短推理）
+2. 增加多样性：更多行业、边界情况、不寻常的电子邮件格式
+3. 在生成指令中明确列出常见错误以避免
+4. 添加负面示例（不应提取的内容、空字段情况）
+5. 更改指令措辞或添加系统消息
+6. 调整复杂性分布（更多简单与更多复杂）
+7. 向生成提示词添加少量示例以指导质量
+8. 更精确地指定输出模式
+9. 为日期、金额、名称添加特定格式化规则
+10. 请求多步骤提取（先解析实体，再解析关系）
 
-OUTPUT FORMAT:
-You must output valid JSON with exactly two fields:
+输出格式：
+您必须输出恰好两个字段的有效 JSON：
 {
-  "description": "Brief description of what you changed and why (1-2 sentences)",
-  "prompt_config": "The COMPLETE modified prompt configuration (not a diff)"
+  "description": "您更改了什么以及为什么（1-2 句）",
+  "prompt_config": "完整的修改后提示词配置（不是 diff）"
 }
 ```
 
-## Strategy Catalog
+## 策略目录
 
-These are the 10 strategies the researcher agent considers, with rationale for each:
+这些是研究员代理考虑的 10 个策略，每个都有理由：
 
-### 1. Chain-of-thought reasoning
-Add brief reasoning before the JSON output in training examples. Small models benefit from
-"thinking out loud" — it forces them to process the input more carefully before producing structured output.
+### 1. 思维链推理
+在训练示例中的 JSON 输出前添加简短推理。小型模型受益于
+"大声思考" — 它强制它们在生成结构化输出前更仔细地处理输入。
 
-### 2. Diversity expansion
-More industries, edge cases, unusual formats. If the training data is too homogeneous,
-the model overfits to a narrow distribution and fails on anything slightly different.
+### 2. 多样性扩展
+更多行业、边界情况、不寻常的格式。如果训练数据太单一，
+模型会过度适应狭隘分布并在任何略有不同的东西上失败。
 
-### 3. Common mistake warnings
-Explicitly list what NOT to do in the generation instructions. This is surprisingly effective —
-telling the generator "don't invent dates that aren't in the text" directly reduces hallucination in training data.
+### 3. 常见错误警告
+在生成指令中明确列出不应该做的事情。这出人意料地有效 —
+告诉生成器"不要捏造文本中没有的日期"直接减少了训练数据的幻觉。
 
-### 4. Negative examples
-Include examples where fields should be empty or absent. Many tasks have "nothing to extract" cases,
-and models need to learn when NOT to produce output.
+### 4. 负面示例
+包括应该为空或不存在字段的示例。许多任务有"无需提取"的情况，
+模型需要学习何时不生成输出。
 
-### 5. Instruction phrasing
-Change how the task is described to the model. Sometimes rephrasing "extract information" as
-"read this email and identify all structured data" produces better results.
+### 5. 指令措辞
+改变任务描述方式。有时将"提取信息"改为
+"阅读此电子邮件并识别所有结构化数据"会产生更好的结果。
 
-### 6. Complexity distribution
-Adjust the mix of simple vs. complex examples. Too many complex examples can confuse a small model;
-too many simple ones don't teach it enough. The sweet spot is usually 40/40/20 (simple/medium/hard).
+### 6. 复杂性分布
+调整简单与复杂示例的混合。太多复杂示例会让小型模型困惑；
+太多简单示例不会教它足够。最佳点通常是 40/40/20（简单/中等/困难）。
 
-### 7. Few-shot examples in generation prompt
-Add 2-3 example input/output pairs to the generation prompt to show the generator exactly what good
-training data looks like. Can improve quality but may reduce diversity.
+### 7. 生成提示词中的少量示例
+向生成提示词添加 2-3 个示例输入/输出对以向生成器展示
+好的训练数据看起来像什么。可能会提高质量但可能降低多样性。
 
-### 8. Precise output schema
-Be more explicit about the JSON schema — field names, types, nesting structure. Reduces
-format errors in generated training data, which means the model learns cleaner patterns.
+### 8. 精确的输出模式
+更明确地说明 JSON 模式 — 字段名、类型、嵌套结构。减少
+生成训练数据中的格式错误，这意味着模型学习更清晰的模式。
 
-### 9. Formatting rules
-Specific rules for dates (ISO format), amounts ($X,XXX.XX), names (First Last).
-Consistency in training data leads to consistency in model output.
+### 9. 格式化规则
+日期的特定规则（ISO 格式）、金额（$X,XXX.XX）、名称（名 姓）。
+训练数据中的一致性导致模型输出中的一致性。
 
-### 10. Multi-step extraction
-Parse entities first, then relationships. Breaking complex extraction into steps can help
-small models that struggle with doing everything at once.
+### 10. 多步骤提取
+先解析实体，再解析关系。将复杂提取分解为步骤可以帮助
+在一次完成所有事情时遇到困难的小型模型。

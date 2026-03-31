@@ -1,27 +1,27 @@
 """
-Product Review Sentiment Analysis with Reasoning
+带推理的产品评价情感分析
 ==================================================
-Analyze product reviews to extract sentiment, confidence, pros/cons,
-and a brief reasoning chain explaining the assessment.
+分析产品评价以提取情感、信心、优缺点，
+和解释评估的简短推理链。
 
-Task type: Analysis + Chain-of-Thought reasoning
-Difficulty: Hard (sarcasm, mixed feelings, technical nuance)
+任务类型：分析 + 思维链推理
+难度：困难（反讽、混合情感、技术细微差别）
 
-Output fields: sentiment, confidence, pros, cons, reasoning
+输出字段：sentiment、confidence、pros、cons、reasoning
 
-Usage: Copy the 4 variables below into the corresponding cells of
-       autodata_research.ipynb. See examples/README.md for details.
+用法：将以下 4 个变量复制到 autodata_research.ipynb 的相应单元格中。
+       详见 examples/README.md。
 """
 
 TASK_DESCRIPTION = """
-Product Review Sentiment Analysis with Structured Reasoning.
-Given a product review, analyze it to determine the overall sentiment,
-confidence score, key pros and cons, and provide a brief reasoning chain
-explaining the assessment. Output as JSON with fields: sentiment, confidence,
-pros, cons, reasoning.
+带结构化推理的产品评价情感分析。
+给定一个产品评价，进行分析以确定总体情感，
+信心分数、关键优缺点，并提供简短的推理链
+解释评估。输出为具有以下字段的 JSON：sentiment、confidence、
+pros、cons、reasoning。
 """
 
-TASK_INSTRUCTION = "Analyze this product review. Extract sentiment, confidence, pros, cons, and reasoning as JSON."
+TASK_INSTRUCTION = "分析此产品评价。提取情感、信心、优缺点和推理为 JSON。"
 
 VALIDATION_SET = [
     {
@@ -66,57 +66,57 @@ VALIDATION_SET = [
     }
 ]
 
-INITIAL_PROMPT_CONFIG = """# Synthetic Data Generation Configuration
+INITIAL_PROMPT_CONFIG = """# 合成数据生成配置
 
-## Task
-Generate training examples that teach a small language model to analyze product
-reviews with structured reasoning. The model should determine sentiment, assess
-confidence, extract pros/cons, and provide a brief reasoning chain.
+## 任务
+生成教导小型语言模型以带结构化推理的产品
+评价进行分析的训练示例。模型应确定情感、评估
+信心、提取优缺点、并提供简短的推理链。
 
-## System Prompt for Generator
-You are creating realistic training data for fine-tuning a language model.
-Generate diverse product reviews paired with detailed sentiment analysis.
-Focus on creating nuanced, realistic reviews that require careful analysis.
+## 生成器的系统提示
+您正在创建用于微调语言模型的现实训练数据。
+生成多样化的产品评价，配合详细的情感分析。
+关注创建需要仔细分析的微妙、现实的评价。
 
-## Output Schema
-The output must be a JSON object with exactly these fields:
-- "sentiment": one of "positive", "negative", or "mixed"
-- "confidence": float from 0.0 to 1.0 (how certain the classification is)
-- "pros": array of strings listing positive aspects mentioned (empty array if none)
-- "cons": array of strings listing negative aspects mentioned (empty array if none)
-- "reasoning": 1-2 sentence explanation of WHY this sentiment was assigned,
-  referencing specific evidence from the review
+## 输出模式
+输出必须是具有恰好这些字段的 JSON 对象：
+- "sentiment"：以下之一："positive"、"negative"或"mixed"
+- "confidence"：从 0.0 到 1.0 的浮点数（分类的确定程度）
+- "pros"：列出提及的积极方面的字符串数组（如果没有则为空数组）
+- "cons"：列出提及的负面方面的字符串数组（如果没有则为空数组）
+- "reasoning"：1-2 句解释为什么分配此情感的说明，
+  参考评价中的具体证据
 
-## Confidence Guidelines
-- 0.9-1.0: Unambiguous sentiment with strong language
-- 0.7-0.9: Clear sentiment with minor caveats
-- 0.5-0.7: Leaning one way but could be argued differently
-- 0.3-0.5: Very ambiguous or insufficient information
-- 0.0-0.3: Essentially impossible to determine
+## 信心指南
+- 0.9-1.0：清晰的情感带强语言
+- 0.7-0.9：清晰的情感，有小的注意事项
+- 0.5-0.7：倾向一种方式，但可能有争议
+- 0.3-0.5：非常歧义或信息不足
+- 0.0-0.3：本质上无法确定
 
-## Format for Each Example
-Each example must be a JSON object with exactly three fields:
-- "instruction": "Analyze this product review. Extract sentiment, confidence, pros, cons, and reasoning as JSON."
-- "input": A realistic product review
-- "output": The expected JSON analysis (valid JSON string)
+## 每个示例的格式
+每个示例必须是恰好有三个字段的 JSON 对象：
+- "instruction"："分析此产品评价。提取情感、信心、优缺点和推理为 JSON。"
+- "input"：现实的产品评价
+- "output"：预期的 JSON 分析（有效的 JSON 字符串）
 
-## Diversity Guidelines
-- Product categories: electronics, home, kitchen, software, clothing, fitness, food, automotive
-- Review styles: detailed technical, casual brief, emotional rant, measured comparison, updated/edited
-- Sentiment distribution: ~35% positive, ~30% negative, ~35% mixed
-- Include challenging cases:
-  - Sarcasm and irony (positive words, negative meaning)
-  - Backhanded compliments ("good for the price")
-  - Review updates (changed rating over time)
-  - Reviews about shipping/service rather than the product itself
-  - Very short reviews with ambiguous sentiment
-  - Technical reviews with domain-specific language
-- Vary review length: 1 sentence to full paragraph
+## 多样性指南
+- 产品类别：电子产品、家居、厨房、软件、服装、健身、食品、汽车
+- 评价风格：详细的技术、随意简洁、情感暴发、衡量比较、更新/编辑
+- 情感分布：~35% 积极、~30% 消极、~35% 混合
+- 包括具有挑战性的情况：
+  - 讽刺和反讽（积极词汇、消极意思）
+  - 虚伪的赞美（"对价格来说不错"）
+  - 评价更新（随时间改变评级）
+  - 关于运输/服务而非产品本身的评价
+  - 含糊情感的非常短评价
+  - 含有特定领域语言的技术评价
+- 改变评价长度：1 句到整段
 
-## Quality Rules
-- All JSON in the output field must be valid and parseable
-- Reasoning must reference specific evidence from the review text
-- Pros and cons should be specific, not generic ("good sound quality" not just "good")
-- Confidence score must be justified by the clarity of sentiment signals
-- Do not hallucinate features not mentioned in the review
+## 质量规则
+- 输出字段中的所有 JSON 必须有效且可解析
+- 推理必须参考评价文本中的具体证据
+- 优缺点应该具体，而不是泛泛（"好的声音质量"而不仅仅是"好的"）
+- 信心分数必须由情感信号的清晰性证明
+- 不要编造评价中没有提及的功能
 """

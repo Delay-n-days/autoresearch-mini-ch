@@ -1,26 +1,26 @@
 """
-Customer Support Ticket Routing
+客户支持票证路由
 ================================
-Classify support tickets into categories and extract structured metadata.
+将支持票证分类为类别并提取结构化元数据。
 
-Task type: Classification + extraction
-Difficulty: Medium (ambiguous tickets, multi-issue scenarios)
+任务类型：分类 + 提取
+难度：中等（歧义票证、多问题场景）
 
-Categories: billing, technical, account, feature_request, bug_report
-Extracted fields: category, priority (low/medium/high/urgent), product, key_issue
+类别：billing, technical, account, feature_request, bug_report
+提取的字段：category, priority (low/medium/high/urgent), product, key_issue
 
-Usage: Copy the 4 variables below into the corresponding cells of
-       autodata_research.ipynb. See examples/README.md for details.
+用法：将以下 4 个变量复制到 autodata_research.ipynb 的相应单元格中。
+       详见 examples/README.md。
 """
 
 TASK_DESCRIPTION = """
-Customer Support Ticket Classification and Routing.
-Given a customer support ticket (email, chat message, or form submission),
-classify it into the correct category and extract structured routing metadata
-as JSON with fields: category, priority, product, key_issue, sentiment.
+客户支持票证分类和路由。
+给定一个客户支持票证（电子邮件、聊天消息或表单提交），
+将其分类为正确的类别并提取结构化路由元数据
+为具有字段的 JSON：category、priority、product、key_issue、sentiment。
 """
 
-TASK_INSTRUCTION = "Classify this support ticket and extract routing metadata as JSON."
+TASK_INSTRUCTION = "对此支持票证进行分类并提取路由元数据为 JSON。"
 
 VALIDATION_SET = [
     {
@@ -65,43 +65,42 @@ VALIDATION_SET = [
     }
 ]
 
-INITIAL_PROMPT_CONFIG = """# Synthetic Data Generation Configuration
+INITIAL_PROMPT_CONFIG = """# 合成数据生成配置
 
-## Task
-Generate training examples that teach a small language model to classify
-customer support tickets and extract routing metadata as structured JSON.
+## 任务
+生成教导小型语言模型对客户支持票证进行分类
+和提取路由元数据为结构化 JSON 的训练示例。
 
-## System Prompt for Generator
-You are creating realistic training data for fine-tuning a language model.
-Generate diverse, high-quality examples of customer support tickets paired
-with their classification and routing metadata.
+## 生成器的系统提示
+您正在创建用于微调语言模型的现实训练数据。
+生成多样化、高质量的客户支持票证示例及其分类和路由元数据。
 
-## Output Fields to Extract
-- category: one of "billing", "technical", "account", "feature_request", "bug_report"
-- priority: one of "low", "medium", "high", "urgent"
-- product: the product or feature area mentioned
-- key_issue: a brief summary of the core issue (1 sentence)
-- sentiment: one of "positive", "neutral", "frustrated"
+## 要提取的输出字段
+- category：以下 5 种之一：billing、technical、account、feature_request、bug_report
+- priority：以下之一：low、medium、high、urgent
+- product：提及的产品或功能区域
+- key_issue：核心问题的简短总结（1 句）
+- sentiment：以下之一：positive、neutral、frustrated
 
-## Format for Each Example
-Each example must be a JSON object with exactly three fields:
-- "instruction": "Classify this support ticket and extract routing metadata as JSON."
-- "input": A realistic customer support ticket
-- "output": The expected JSON classification (valid JSON string)
+## 每个示例的格式
+每个示例必须是恰好有三个字段的 JSON 对象：
+- "instruction"："对此支持票证进行分类并提取路由元数据为 JSON。"
+- "input"：现实的客户支持票证
+- "output"：预期的 JSON 分类（有效的 JSON 字符串）
 
-## Diversity Guidelines
-- Mix ticket types across all 5 categories roughly equally
-- Vary tone: polite, neutral, angry, technical, casual
-- Vary length: 1 sentence to full paragraph
-- Include ambiguous cases that could fit multiple categories
-- Mix B2C and B2B scenarios
-- Include tickets with multiple issues
-- Vary technical sophistication of the customer
+## 多样性指南
+- 在所有 5 个类别中大致平均混合票证类型
+- 变化语气：礼貌、中立、愤怒、技术性、随意
+- 变化长度：1 句到整段
+- 包括可能适合多个类别的歧义情况
+- 混合 B2C 和 B2B 场景
+- 包括有多个问题的票证
+- 改变客户的技术水平
 
-## Quality Rules
-- All JSON in the output field must be valid and parseable
-- Category must be exactly one of the 5 defined categories
-- Priority should match severity: login outages are urgent, feature requests are low/medium
-- key_issue should be specific, not generic (not just "billing problem")
-- Omit no fields — all 5 fields are always required
+## 质量规则
+- 输出字段中的所有 JSON 必须有效且可解析
+- 类别必须恰好是 5 个定义的类别之一
+- 优先级应与严重性相匹配：登录中断是紧急的、功能请求是低/中等的
+- key_issue 应该具体，而不是泛泛（不仅仅是"计费问题"）
+- 省略无字段 — 所有 5 个字段总是必需的
 """

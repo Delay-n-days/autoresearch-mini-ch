@@ -1,34 +1,34 @@
 """
-Natural Language to SQL Query Generation
+自然语言转 SQL 查询生成
 ==========================================
-Convert natural language questions into SQL queries for an e-commerce database.
+将自然语言问题转换为电子商务数据库的 SQL 查询。
 
-Task type: Code generation (text-to-SQL)
-Difficulty: Medium-Hard (JOINs, aggregations, subqueries, edge cases)
+任务类型：代码生成（文本转 SQL）
+难度：中等-困难（JOINs、聚合、子查询、边界情况）
 
-Database schema: customers, orders, products, order_items, reviews
+数据库模式：customers、orders、products、order_items、reviews
 
-Usage: Copy the 4 variables below into the corresponding cells of
-       autodata_research.ipynb. See examples/README.md for details.
+用法：将以下 4 个变量复制到 autodata_research.ipynb 的相应单元格中。
+       详见 examples/README.md。
 """
 
 TASK_DESCRIPTION = """
-Natural Language to SQL Query Generation.
-Given a natural language question about an e-commerce database, generate
-the correct SQL query. The database has tables: customers, orders, products,
-order_items, and reviews. Output must be a JSON object with fields: sql, explanation.
+自然语言转 SQL 查询生成。
+给定关于电子商务数据库的自然语言问题，生成
+正确的 SQL 查询。数据库有表：customers、orders、products、
+order_items 和 reviews。输出必须是有 sql 和 explanation 字段的 JSON 对象。
 """
 
-TASK_INSTRUCTION = """Convert this question to a SQL query for the e-commerce database.
+TASK_INSTRUCTION = """将此问题转换为电子商务数据库的 SQL 查询。
 
-Schema:
+模式：
 - customers(customer_id, name, email, city, state, joined_date)
 - orders(order_id, customer_id, order_date, total_amount, status)
 - products(product_id, name, category, price, stock_quantity)
 - order_items(item_id, order_id, product_id, quantity, unit_price)
 - reviews(review_id, product_id, customer_id, rating, review_text, review_date)
 
-Output JSON with "sql" and "explanation" fields."""
+输出 JSON，带有"sql"和"explanation"字段。"""
 
 VALIDATION_SET = [
     {
@@ -73,13 +73,13 @@ VALIDATION_SET = [
     }
 ]
 
-INITIAL_PROMPT_CONFIG = """# Synthetic Data Generation Configuration
+INITIAL_PROMPT_CONFIG = """# 合成数据生成配置
 
-## Task
-Generate training examples that teach a small language model to convert
-natural language questions into SQL queries for an e-commerce database.
+## 任务
+生成教导小型语言模型将
+自然语言问题转换为电子商务数据库的 SQL 查询的训练示例。
 
-## Database Schema
+## 数据库模式
 ```sql
 CREATE TABLE customers (
     customer_id INT PRIMARY KEY,
@@ -124,36 +124,36 @@ CREATE TABLE reviews (
 );
 ```
 
-## System Prompt for Generator
-You are creating realistic training data for fine-tuning a language model to
-generate SQL queries. Generate diverse natural language questions paired with
-correct SQL and a brief explanation.
+## 生成器的系统提示
+您正在创建用于微调语言模型以
+生成 SQL 查询的现实训练数据。生成多样化的自然语言问题，配合
+正确的 SQL 和简短的说明。
 
-## SQL Conventions
-- Use standard SQL (PostgreSQL-compatible)
-- Always alias calculated columns (e.g., COUNT(*) AS order_count)
-- Use explicit JOINs, not implicit joins in WHERE
-- Prefer single quotes for string literals
-- Use table aliases for readability (c for customers, o for orders, etc.)
+## SQL 约定
+- 使用标准 SQL（PostgreSQL 兼容）
+- 始终为计算列加别名（例如，COUNT(*) AS order_count）
+- 使用显式 JOINs，不是 WHERE 中的隐式 joins
+- 对字符串文字使用单引号
+- 为可读性使用表别名（customers 用 c，orders 用 o 等）
 
-## Format for Each Example
-Each example must be a JSON object with exactly three fields:
-- "instruction": The full task instruction including the schema reference
-- "input": A natural language question about the database
-- "output": A JSON string with "sql" and "explanation" fields
+## 每个示例的格式
+每个示例必须是恰好有三个字段的 JSON 对象：
+- "instruction"：包括模式参考的完整任务指令
+- "input"：关于数据库的自然语言问题
+- "output"：包含"sql"和"explanation"字段的 JSON 字符串
 
-## Diversity Guidelines
-- Mix query complexity: simple SELECTs, JOINs, GROUP BY, HAVING, subqueries
-- Vary question phrasing: formal, casual, business analyst style
-- Cover all 5 tables roughly equally
-- Include: counts, sums, averages, min/max, date ranges, string matching
-- Include edge cases: NULL handling, empty results, multi-table joins
-- ~30% simple (single table), ~40% medium (1-2 joins), ~30% hard (subqueries, complex aggregations)
+## 多样性指南
+- 混合查询复杂性：简单 SELECTs、JOINs、GROUP BY、HAVING、子查询
+- 改变问题措辞：正式、随意、业务分析师风格
+- 均匀覆盖所有 5 个表
+- 包括：计数、求和、平均、最小/最大、日期范围、字符串匹配
+- 包括边界情况：NULL 处理、空结果、多表 joins
+- ~30% 简单（单表）、~40% 中等（1-2 个 joins）、~30% 困难（子查询、复杂聚合）
 
-## Quality Rules
-- All SQL must be syntactically valid and correct for the given schema
-- All JSON in the output field must be valid and parseable
-- Column and table names must match the schema exactly
-- Explanations should be concise (1 sentence)
-- Do not use SELECT * — always specify columns
+## 质量规则
+- 所有 SQL 必须对给定模式语法有效且正确
+- 输出字段中的所有 JSON 必须有效且可解析
+- 列和表名必须与模式完全匹配
+- 说明应简洁（1 句）
+- 不要使用 SELECT * — 总是指定列
 """

@@ -1,262 +1,261 @@
-# AutoData Research
+# AutoData 研究
 
-**Autonomous Synthetic Data Optimization for LLM Fine-Tuning**
+**面向 LLM 微调的自主合成数据优化**
 
-Inspired by [karpathy/autoresearch](https://github.com/karpathy/autoresearch), this project flips the script: instead of an AI agent searching for better *model architectures*, it searches for better *training data*. A Claude-powered researcher agent iteratively discovers the optimal synthetic data generation prompts for fine-tuning a small LLM on any task you define.
+受 [karpathy/autoresearch](https://github.com/karpathy/autoresearch) 启发，本项目翻转了脚本：它不是让 AI 代理搜索更好的*模型架构*，而是搜索更好的*训练数据*。一个由 Claude 驱动的研究员代理迭代地发现最优的合成数据生成提示词，用于在任何您定义的任务上微调小型 LLM。
 
-> "Data-centric AI is the practice of systematically engineering the data used to build AI systems." — Andrew Ng
+> "数据为中心的人工智能是系统地工程化用于构建 AI 系统的数据的实践。" — Andrew Ng
 
-## Modular Architecture
+## 模块化架构
 
-Inspired by [karpathy/autoresearch](https://github.com/karpathy/autoresearch): **markdown program + Python files + thin runtime.**
+受 [karpathy/autoresearch](https://github.com/karpathy/autoresearch) 启发：**markdown 程序 + Python 文件 + 轻型运行时。**
 
-| File | Role | Karpathy equivalent |
+| 文件 | 角色 | Karpathy 等价物 |
 |------|------|-------------------|
-| `program.md` | Research protocol + researcher instructions | `program.md` |
-| `pipeline.py` | Fixed infrastructure (generate, train, eval) | `prepare.py` |
-| `run.py` | Experiment loop + CLI entry point | orchestrator |
-| `colab.ipynb` | Thin GPU runtime | H100 terminal |
-| `examples/*.py` | Task definitions | -- |
-| `autodata_research.ipynb` | Original monolithic notebook (reference) | -- |
+| `program.md` | 研究协议 + 研究员指令 | `program.md` |
+| `pipeline.py` | 固定基础设施（生成、训练、评估） | `prepare.py` |
+| `run.py` | 实验循环 + CLI 入口点 | 编排器 |
+| `colab.ipynb` | 轻型 GPU 运行时 | H100 终端 |
+| `examples/*.py` | 任务定义 | -- |
+| `autodata_research.ipynb` | 原始单体笔记本（参考） | -- |
 
-### Quick Start (Colab)
+### 快速开始（Colab）
 
-1. Open `colab.ipynb` in Google Colab (T4 GPU)
-2. Set your `ANTHROPIC_API_KEY`
-3. Pick a task from `examples/`
-4. Run all cells
+1. 在 Google Colab 中打开 `colab.ipynb`（T4 GPU）
+2. 设置您的 `ANTHROPIC_API_KEY`
+3. 从 `examples/` 中选择一个任务
+4. 运行所有单元格
 
-### Quick Start (CLI)
+### 快速开始（CLI）
 
 ```bash
 python run.py --task examples/email_extraction.py
 python run.py --task examples/email_extraction.py --experiments 5 --examples-per-experiment 50
 ```
 
-### How it works
+### 工作原理
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                     AUTODATA RESEARCH LOOP                         │
+│                   AUTODATA 研究循环                                  │
 │                                                                     │
 │  ┌──────────────┐    ┌───────────────┐    ┌──────────────────────┐  │
-│  │  Researcher  │───>│   Generator   │───>│   Training Data      │  │
-│  │  (Claude)    │    │   (Claude)    │    │   (100 examples)     │  │
+│  │  研究员      │───>│   生成器      │───>│   训练数据           │  │
+│  │  (Claude)    │    │   (Claude)    │    │   (100 个样例)       │  │
 │  │              │    │               │    │                      │  │
-│  │  Analyzes    │    │  Creates syn- │    │  instruction/input/  │  │
-│  │  history &   │    │  thetic data  │    │  output triples      │  │
-│  │  proposes    │    │  using the    │    │                      │  │
-│  │  prompt      │    │  prompt       │    │                      │  │
-│  │  changes     │    │  config       │    │                      │  │
+│  │  分析历史 &  │    │  使用提示词   │    │  instruction/input/  │  │
+│  │  提议提示词  │    │  配置创建合   │    │  output 三元组       │  │
+│  │  变更        │    │  成数据       │    │                      │  │
+│  │              │    │               │    │                      │  │
 │  └──────┬───────┘    └───────────────┘    └──────────┬───────────┘  │
 │         │                                            │              │
-│         │  IF accuracy improved: KEEP                │              │
-│         │  IF accuracy dropped:  DISCARD             ▼              │
+│         │  若精度提升: 保留                          │              │
+│         │  若精度下降: 放弃                          ▼              │
 │         │                                 ┌──────────────────────┐  │
-│  ┌──────┴───────┐                         │   LoRA Fine-Tuning   │  │
-│  │  Evaluation  │<────────────────────────│   (Unsloth)          │  │
+│  ┌──────┴───────┐                         │   LoRA 微调          │  │
+│  │   评估       │<────────────────────────│   (Unsloth)          │  │
 │  │              │                         │                      │  │
-│  │  Score on    │    ┌───────────────┐    │   Small model:       │  │
-│  │  hidden val  │    │  Fine-tuned   │    │   Qwen2.5 / Llama   │  │
-│  │  set (0-1)   │<───│  Model        │<───│   1-3B params       │  │
+│  │  在隐藏验证  │    ┌───────────────┐    │   小型模型:          │  │
+│  │  集上评分    │    │  微调后模型   │    │   Qwen2.5 / Llama   │  │
+│  │  (0-1)       │<───│               │<───│   1-3B 参数         │  │
 │  └──────────────┘    └───────────────┘    └──────────────────────┘  │
 │                                                                     │
-│  Repeat for N experiments. Best prompt config wins.                 │
+│  重复 N 次实验。最佳提示词配置获胜。                                 │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
 ## autoresearch vs AutoData Research
 
-| Component | autoresearch (Karpathy) | AutoData Research |
+| 组件 | autoresearch (Karpathy) | AutoData Research |
 |-----------|------------------------|-------------------|
-| **Agent modifies** | `train.py` (architecture, hyperparams) | Prompt configuration (data generation instructions) |
-| **Fixed constraint** | 5 min training budget | Fixed training steps + API budget |
-| **Training** | Pretraining from scratch | LoRA fine-tuning with [Unsloth](https://github.com/unslothai/unsloth) |
-| **Evaluation** | `val_bpb` (validation loss) | Task accuracy on hidden validation set |
-| **The "Researcher"** | Claude writing PyTorch code | Claude doing prompt engineering |
-| **Search space** | Model architecture & training code | Data generation strategy & instructions |
-| **Insight** | Better architectures → lower loss | Better training data → higher task accuracy |
+| **代理修改** | `train.py`（架构、超参数） | 提示词配置（数据生成指令） |
+| **固定约束** | 5 分钟训练预算 | 固定训练步数 + API 预算 |
+| **训练** | 从头预训练 | 使用 [Unsloth](https://github.com/unslothai/unsloth) 的 LoRA 微调 |
+| **评估** | `val_bpb`（验证损失） | 隐藏验证集上的任务精度 |
+| **"研究员"** | Claude 编写 PyTorch 代码 | Claude 进行提示词工程 |
+| **搜索空间** | 模型架构 & 训练代码 | 数据生成策略 & 指令 |
+| **洞察** | 更好的架构 → 更低的损失 | 更好的训练数据 → 更高的任务精度 |
 
-## Quick Start
+## 快速开始
 
-### Option A: Modular (recommended)
+### 选项 A: 模块化（推荐）
 
-Use `colab.ipynb` (thin GPU runtime) or the CLI:
+使用 `colab.ipynb`（轻型 GPU 运行时）或 CLI：
 
 ```bash
-# CLI (requires GPU machine)
+# CLI（需要 GPU 机器）
 python run.py --task examples/email_extraction.py
 
-# Or open colab.ipynb in Google Colab (T4 GPU)
+# 或在 Google Colab 中打开 colab.ipynb（T4 GPU）
 ```
 
-### Option B: Original notebook
+### 选项 B: 原始笔记本
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/YOUR_USERNAME/autoresearch-mini/blob/main/autodata_research.ipynb)
+[![在 Colab 中打开](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/YOUR_USERNAME/autoresearch-mini/blob/main/autodata_research.ipynb)
 
-Open `autodata_research.ipynb` in Colab — everything in one file.
+在 Colab 中打开 `autodata_research.ipynb` — 一个文件中的所有内容。
 
-> **Both options require a T4 GPU runtime** and an [Anthropic API key](https://console.anthropic.com/).
+> **两个选项都需要 T4 GPU 运行时**和一个 [Anthropic API 密钥](https://console.anthropic.com/)。
 
-### Setup
+### 设置
 
-1. Set `ANTHROPIC_API_KEY`
-2. Pick a task from `examples/` (or use the built-in email extraction)
-3. Run — the experiment loop runs autonomously (~3-8 min per experiment)
+1. 设置 `ANTHROPIC_API_KEY`
+2. 从 `examples/` 中选择一个任务（或使用内置的电子邮件提取）
+3. 运行 — 实验循环自主运行（~3-8 分钟/每个实验）
 
-## How the Experiment Loop Works
+## 实验循环如何工作
 
-### Step-by-step walkthrough
+### 分步演练
 
-1. **Baseline (Experiment 0):** The system runs the full pipeline with your initial prompt config to establish a baseline accuracy score. This is the number to beat.
+1. **基线（实验 0）：** 系统使用您的初始提示词配置运行完整管道以建立基线精度分数。这是要打败的数字。
 
-2. **Researcher proposes a change:** Claude analyzes the full experiment history (what worked, what didn't, accuracy scores, eval details) and proposes a *single focused change* to the data generation prompt. It forms a hypothesis like "Adding chain-of-thought reasoning to outputs will improve accuracy."
+2. **研究员提议更改：** Claude 分析完整的实验历史（什么有效、什么无效、精度分数、评估详情）并提议对数据生成提示词进行*单一有重点的更改*。它形成一个假设，如"向输出添加思维链推理将提高精度"。
 
-3. **Data generation:** Claude generates N synthetic training examples (default: 100) using the modified prompt config. High temperature (0.95) ensures diversity.
+3. **数据生成：** Claude 使用修改后的提示词配置生成 N 个合成训练示例（默认：100）。高温度（0.95）确保多样性。
 
-4. **Fine-tuning:** The small model (e.g., Qwen2.5-1.5B) is LoRA fine-tuned on the synthetic data using Unsloth for ~60 training steps.
+4. **微调：** 小型模型（例如 Qwen2.5-1.5B）使用 Unsloth 在合成数据上进行 LoRA 微调，约 60 个训练步数。
 
-5. **Evaluation:** The fine-tuned model is tested on the hidden validation set. An LLM judge (or field-overlap metric) scores each output from 0.0 to 1.0.
+5. **评估：** 微调后的模型在隐藏的验证集上进行测试。LLM 判断器（或字段重叠度量）将每个输出评分从 0.0 到 1.0。
 
-6. **Keep or discard:** If accuracy improved over the previous best, the new prompt config becomes the current best. Otherwise it's discarded, and the researcher learns from the failure.
+6. **保留或放弃：** 如果精度超过了之前的最佳值，新的提示词配置就成为当前最佳值。否则将被放弃，研究员从失败中吸取教训。
 
-7. **Repeat** for N experiments. The researcher builds on successes and avoids repeating failures.
+7. **重复** N 次实验。研究员基于成功进行构建，并避免重复失败。
 
-### What the researcher actually does
+### 研究员实际上做什么
 
-The researcher agent doesn't see the validation examples — it only receives the accuracy score and a few sample eval results. This prevents reward hacking. Instead, it reasons about *what kind of training data* would help the model improve.
+研究员代理看不到验证示例 — 它只接收精度分数和一些样本评估结果。这防止了奖励破解。相反，它推理*什么样的训练数据*会帮助模型改进。
 
-Common strategies it discovers:
-- Adding chain-of-thought reasoning to outputs
-- Increasing edge case coverage
-- Being more explicit about output schema
-- Adding negative examples (what NOT to extract)
-- Adjusting the complexity distribution of generated examples
+它发现的常见策略：
+- 向输出添加思维链推理
+- 增加边界情况覆盖
+- 更明确地说明输出模式
+- 添加负面示例（什么不应该提取）
+- 调整生成示例的复杂性分布
 
-## Example Experiment Progression
+## 示例实验进展
 
-Here's a simulated 8-experiment run on the business email extraction task, illustrating the kind of improvements the researcher discovers:
+这是一个在商业电子邮件提取任务上的模拟 8 实验运行，说明了研究员发现的改进类型：
 
 ```
 ═══════════════════════════════════════════════════════════════════════
-AUTODATA RESEARCH - Experiment Results
+AUTODATA 研究 - 实验结果
 ═══════════════════════════════════════════════════════════════════════
 
- #  │ Accuracy │ Status  │ Description
-────┼──────────┼─────────┼─────────────────────────────────────────────
- 0  │  42.0%   │ KEEP    │ Baseline (unmodified prompt config)
- 1  │  51.5%   │ KEEP    │ Added explicit JSON schema with field types
-    │          │         │   and required/optional markers (+9.5%)
- 2  │  48.0%   │ DISCARD │ Increased example complexity to all-hard
-    │          │         │   scenarios (-3.5%) — too hard, model confused
- 3  │  56.0%   │ KEEP    │ Added chain-of-thought: brief reasoning
-    │          │         │   before JSON output (+4.5%)
- 4  │  54.5%   │ DISCARD │ Switched to multi-step extraction (entities
-    │          │         │   first, then relationships) (-1.5%)
- 5  │  61.0%   │ KEEP    │ Added 5 common-mistake warnings (e.g., don't
-    │          │         │   invent dates, omit empty fields) (+5.0%)
- 6  │  63.5%   │ KEEP    │ Balanced complexity: 40% simple, 40% medium,
-    │          │         │   20% hard examples (+2.5%)
- 7  │  62.0%   │ DISCARD │ Added few-shot examples to generation prompt
-    │          │         │   (-1.5%) — reduced output diversity
- 8  │  67.5%   │ KEEP    │ Added specific formatting rules for dates
-    │          │         │   (ISO), amounts ($X,XXX.XX), names (+4.0%)
+ #  │ 精度    │ 状态   │ 描述
+────┼─────────┼────────┼─────────────────────────────────────────────
+ 0  │  42.0%  │ 保留   │ 基线（未修改的提示词配置）
+ 1  │  51.5%  │ 保留   │ 添加了显式 JSON 模式，带有字段类型
+    │         │        │   和 required/optional 标记 (+9.5%)
+ 2  │  48.0%  │ 放弃   │ 将示例复杂性增加到全困难情景
+    │         │        │   (-3.5%) — 太难，模型困惑
+ 3  │  56.0%  │ 保留   │ 添加思维链：JSON 输出前的简短推理
+    │         │        │   (+4.5%)
+ 4  │  54.5%  │ 放弃   │ 切换到多步骤提取（先解析实体，
+    │         │        │   再解析关系） (-1.5%)
+ 5  │  61.0%  │ 保留   │ 添加 5 个常见错误警告（例如，不要
+    │         │        │   捏造日期，省略空字段） (+5.0%)
+ 6  │  63.5%  │ 保留   │ 平衡复杂性：40% 简单，40% 中等，
+    │         │        │   20% 困难示例 (+2.5%)
+ 7  │  62.0%  │ 放弃   │ 向生成提示词添加了少量示例
+    │         │        │   (-1.5%) — 降低了输出多样性
+ 8  │  67.5%  │ 保留   │ 为日期（ISO）、金额（$X,XXX.XX）、
+    │         │        │   名称添加了特定格式化规则 (+4.0%)
 
-Best: 67.5% (Experiment 8) — up from 42.0% baseline (+25.5%)
-Kept: 5/9 experiments
+最佳：67.5%（实验 8）— 从 42.0% 基线上升 (+25.5%)
+保留：5/9 个实验
 ═══════════════════════════════════════════════════════════════════════
 ```
 
-Notice the pattern: the researcher makes small, testable changes. When something works (explicit schema, CoT, formatting rules), it builds on it. When something fails (all-hard examples, reduced diversity), it learns and pivots.
+注意该模式：研究员进行小的、可测试的更改。当某个东西有效时（显式模式、CoT、格式化规则），它在此基础上进行构建。当某个东西失败时（全困难示例、降低多样性），它学习并转向其他方向。
 
-## Use Cases
+## 用途
 
-Four example use cases are provided in [`examples/`](examples/) to demonstrate the system's versatility across different task types:
+[`examples/`](examples/) 中提供了四个示例用途，以演示该系统在不同任务类型中的多功能性：
 
-| Use Case | Task Type | File |
+| 用途 | 任务类型 | 文件 |
 |----------|-----------|------|
-| **Business Email Extraction** | Extraction | [`examples/email_extraction.py`](examples/email_extraction.py) |
-| **Customer Support Routing** | Classification | [`examples/customer_support_classification.py`](examples/customer_support_classification.py) |
-| **Natural Language to SQL** | Code Generation | [`examples/sql_query_generation.py`](examples/sql_query_generation.py) |
-| **Product Review Analysis** | Analysis + Reasoning | [`examples/sentiment_analysis_with_reasoning.py`](examples/sentiment_analysis_with_reasoning.py) |
+| **商业电子邮件提取** | 提取 | [`examples/email_extraction.py`](examples/email_extraction.py) |
+| **客户支持路由** | 分类 | [`examples/customer_support_classification.py`](examples/customer_support_classification.py) |
+| **自然语言转 SQL** | 代码生成 | [`examples/sql_query_generation.py`](examples/sql_query_generation.py) |
+| **产品评价分析** | 分析 + 推理 | [`examples/sentiment_analysis_with_reasoning.py`](examples/sentiment_analysis_with_reasoning.py) |
 
-Each file defines the 4 variables you need. See [`examples/README.md`](examples/README.md) for usage instructions.
+每个文件定义了您需要的 4 个变量。详见 [`examples/README.md`](examples/README.md)。
 
-## Configuration Reference
+## 配置参考
 
-| Parameter | Default | Description |
+| 参数 | 默认值 | 描述 |
 |-----------|---------|-------------|
-| `ANTHROPIC_API_KEY` | `""` | Your Anthropic API key |
-| `BASE_MODEL` | `unsloth/Qwen2.5-1.5B-Instruct-bnb-4bit` | Small model to fine-tune |
-| `RESEARCHER_MODEL` | `claude-sonnet-4-5-20250514` | Claude model for the researcher agent |
-| `GENERATOR_MODEL` | `claude-sonnet-4-5-20250514` | Claude model for data generation |
-| `JUDGE_MODEL` | `claude-haiku-4-5-20251001` | Claude model for evaluation judging |
-| `NUM_EXPERIMENTS` | `15` | Number of experiment iterations |
-| `EXAMPLES_PER_EXPERIMENT` | `100` | Synthetic examples generated per experiment |
-| `MAX_TRAINING_STEPS` | `60` | LoRA fine-tuning steps per experiment |
-| `MAX_SEQ_LENGTH` | `1024` | Maximum token sequence length |
-| `LORA_RANK` | `16` | LoRA adapter rank |
-| `LEARNING_RATE` | `2e-4` | Training learning rate |
-| `EVAL_MODE` | `"llm_judge"` | Evaluation method: `"llm_judge"` or `"field_overlap"` |
+| `ANTHROPIC_API_KEY` | `""` | 您的 Anthropic API 密钥 |
+| `BASE_MODEL` | `unsloth/Qwen2.5-1.5B-Instruct-bnb-4bit` | 要微调的小型模型 |
+| `RESEARCHER_MODEL` | `claude-sonnet-4-5-20250514` | 用于研究员代理的 Claude 模型 |
+| `GENERATOR_MODEL` | `claude-sonnet-4-5-20250514` | 用于数据生成的 Claude 模型 |
+| `JUDGE_MODEL` | `claude-haiku-4-5-20251001` | 用于评估判断的 Claude 模型 |
+| `NUM_EXPERIMENTS` | `15` | 实验迭代次数 |
+| `EXAMPLES_PER_EXPERIMENT` | `100` | 每个实验生成的合成示例数 |
+| `MAX_TRAINING_STEPS` | `60` | 每个实验的 LoRA 微调步数 |
+| `MAX_SEQ_LENGTH` | `1024` | 最大令牌序列长度 |
+| `LORA_RANK` | `16` | LoRA 适配器等级 |
+| `LEARNING_RATE` | `2e-4` | 训练学习率 |
+| `EVAL_MODE` | `"llm_judge"` | 评估方法：`"llm_judge"` 或 `"field_overlap"` |
 
-## Cost Estimates
+## 成本估计
 
-| Component | Cost per Experiment | 15 Experiments |
+| 组件 | 每个实验的成本 | 15 个实验 |
 |-----------|-------------------|----------------|
-| Data generation (Sonnet, ~100 examples) | ~$0.15–0.30 | ~$2.25–4.50 |
-| Researcher agent (Sonnet, 1 call) | ~$0.05–0.10 | ~$0.75–1.50 |
-| Evaluation judge (Haiku, 10 calls) | ~$0.01–0.02 | ~$0.15–0.30 |
-| **Total API cost** | **~$0.20–0.40** | **~$3–6** |
+| 数据生成（Sonnet，~100 个示例） | ~$0.15–0.30 | ~$2.25–4.50 |
+| 研究员代理（Sonnet，1 次调用） | ~$0.05–0.10 | ~$0.75–1.50 |
+| 评估判断器（Haiku，10 次调用） | ~$0.01–0.02 | ~$0.15–0.30 |
+| **总 API 成本** | **~$0.20–0.40** | **~$3–6** |
 
-GPU compute is free on Google Colab (T4). Total cost for a full 15-experiment run: **~$3–6**.
+Google Colab 上的 GPU 计算是免费的（T4）。完整 15 实验运行的总成本：**~$3–6**。
 
-Using `claude-haiku-4-5` for generation and research reduces costs to ~$1–2 total (at the expense of some quality).
+使用 `claude-haiku-4-5` 进行生成和研究可将成本降低到 ~$1–2 总费用（以某些质量为代价）。
 
-## Customization Guide
+## 定制指南
 
-### Adapting for your own domain
+### 为您的领域进行调整
 
-1. **Define your task** — Write a clear `TASK_DESCRIPTION` explaining what the model should do.
+1. **定义您的任务** — 写一个清晰的 `TASK_DESCRIPTION` 说明模型应该做什么。
 
-2. **Write the instruction** — `TASK_INSTRUCTION` is what the fine-tuned model receives as its user-facing prompt. Keep it concise.
+2. **编写指令** — `TASK_INSTRUCTION` 是微调模型在推理时接收的内容。保持简洁。
 
-3. **Create 8-12 validation examples** — These are your ground truth. The system never shows them to the researcher; it only reports the accuracy score. Include a mix of easy, medium, and hard cases.
+3. **创建 8-12 个验证示例** — 这是您的黄金标准。系统从不向研究员展示它们；它只报告精度分数。包括简单、中等和困难的情况混合。
 
-4. **Write the initial prompt config** — `INITIAL_PROMPT_CONFIG` tells Claude how to generate training data. Include:
-   - What kind of examples to generate
-   - Output format/schema
-   - Diversity guidelines
-   - Quality rules
+4. **编写初始提示词配置** — `INITIAL_PROMPT_CONFIG` 告诉 Claude 如何生成训练数据。包括：
+   - 要生成什么样的示例
+   - 输出格式/模式
+   - 多样性指南
+   - 质量规则
 
-5. **Run the loop** — Let the researcher agent improve from there.
+5. **运行循环** — 让研究员代理从那里改进。
 
-### Tips for good validation sets
+### 良好验证集的提示
 
-- **10-12 examples** is the sweet spot (enough signal, fast to evaluate)
-- Cover **easy** (obvious cases), **medium** (typical real-world), and **hard** (edge cases, ambiguity)
-- Make expected outputs **deterministic** — avoid cases where multiple correct answers exist
-- Use the same format consistently across all examples
+- **10-12 个示例**是最佳值（足够的信号，快速评估）
+- 涵盖**简单**（明显情况）、**中等**（典型现实世界）和**困难**（边界情况、歧义）
+- 使预期输出**确定性** — 避免存在多个正确答案的情况
+- 在所有示例中始终使用相同的格式
 
-## Troubleshooting
+## 故障排除
 
-**"This notebook is designed for Google Colab"**
-The notebook requires a Colab GPU runtime. Go to Runtime > Change runtime type > T4 GPU.
+**"此笔记本是为 Google Colab 设计的"**
+笔记本需要 Colab GPU 运行时。转到运行时 > 更改运行时类型 > T4 GPU。
 
-**"Only generated N examples. Need at least 20."**
-The generator failed to produce enough valid examples. This usually means the prompt config has formatting issues. Check that your `INITIAL_PROMPT_CONFIG` clearly specifies the output format.
+**"只生成了 N 个示例。需要至少 20 个。"**
+生成器未能生成足够的有效示例。这通常意味着提示词配置有格式问题。检查您的 `INITIAL_PROMPT_CONFIG` 是否清楚地指定了输出格式。
 
-**JSON parse errors during data generation**
-The generator sometimes wraps output in markdown code fences. The pipeline handles this automatically, but if it persists, add "Output ONLY raw JSON, no markdown" to your prompt config.
+**数据生成期间的 JSON 解析错误**
+生成器有时会将输出包装在 markdown 代码栅栏中。管道会自动处理这个，但如果它仍然存在，请将"仅输出原始 JSON，无 markdown"添加到您的提示词配置。
 
-**Low baseline accuracy**
-This is normal — the whole point is to improve from the baseline. If baseline is 0%, check that your `TASK_INSTRUCTION` matches what the validation set expects.
+**低基线精度**
+这是正常的 — 整个要点是从基线改进。如果基线是 0%，检查您的 `TASK_INSTRUCTION` 是否与验证集期望的相匹配。
 
-**Training loss doesn't decrease**
-Try increasing `MAX_TRAINING_STEPS` or `LORA_RANK`. For very simple tasks, 30 steps may suffice; for complex tasks, try 100+.
+**训练损失不下降**
+尝试增加 `MAX_TRAINING_STEPS` 或 `LORA_RANK`。对于非常简单的任务，30 步可能就足够了；对于复杂任务，尝试 100+。
 
-**Researcher keeps proposing similar changes**
-Increase `temperature` in the researcher call (currently 0.7) or switch to a more capable model (`claude-opus-4`).
+**研究员不断提议相似的更改**
+增加研究员调用中的 `temperature`（当前为 0.7）或切换到更强大的模型（`claude-opus-4`）。
 
-## License
+## 许可证
 
 MIT

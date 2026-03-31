@@ -1,26 +1,25 @@
 """
-Business Email Structured Information Extraction
+商业电子邮件结构化信息提取
 ==================================================
-Extract structured information from business communications (emails, messages,
-memos) into a standardized JSON format.
+从商业通信（电子邮件、消息、备忘录）提取结构化信息到标准化 JSON 格式。
 
-Task type: Extraction
-Difficulty: Medium (varied formats, multiple field types, optional fields)
+任务类型：提取
+难度：中等（格式多样、多个字段类型、可选字段）
 
-Output fields: sender, recipient, date, subject, action_items, amounts, entities
+输出字段：sender, recipient, date, subject, action_items, amounts, entities
 
-Usage: Copy the 4 variables below into the corresponding cells of
-       autodata_research.ipynb. See examples/README.md for details.
+用法：将以下 4 个变量复制到 autodata_research.ipynb 的相应单元格中。
+       有关详情，请参见 examples/README.md。
 """
 
 TASK_DESCRIPTION = """
-Structured Information Extraction from Business Communications.
-Given a business email, message, or memo, extract all structured information
-into a standardized JSON format with fields: sender, recipient, date, subject,
-action_items, amounts, entities.
+从商业通信中提取结构化信息。
+给定一封商业电子邮件、消息或备忘录，将所有结构化信息
+提取到具有字段的标准化 JSON 格式：sender、recipient、date、subject、
+action_items、amounts、entities。
 """
 
-TASK_INSTRUCTION = "Extract all structured information from this business communication into JSON format."
+TASK_INSTRUCTION = "将此商业通信中的所有结构化信息提取为 JSON 格式。"
 
 VALIDATION_SET = [
     {
@@ -167,43 +166,41 @@ Please submit receipts to finance.
     }
 ]
 
-INITIAL_PROMPT_CONFIG = """# Synthetic Data Generation Configuration
+INITIAL_PROMPT_CONFIG = """# 合成数据生成配置
 
-## Task
-Generate training examples that teach a small language model to extract
-structured information from business communications (emails, messages, memos)
-into JSON format.
+## 任务
+生成教导小型语言模型从商业通信中提取
+结构化信息到 JSON 格式的训练示例。
 
-## System Prompt for Generator
-You are creating realistic training data for fine-tuning a language model.
-Generate diverse, high-quality examples of business communications paired
-with their structured JSON extractions.
+## 生成器的系统提示
+您正在创建用于微调语言模型的现实训练数据。
+生成多样化、高质量的商业通信示例及其结构化 JSON 提取。
 
-## Output Fields to Extract
-- sender: email or name of the sender
-- recipient: email or name of the recipient
-- date: date if present (ISO format preferred)
-- subject: subject line if present
-- action_items: list of tasks with assignee and deadline when available
-- amounts: list of monetary values with currency and context
-- entities: people, organizations, locations, departments mentioned
+## 要提取的输出字段
+- sender：发件人的电子邮件或名字
+- recipient：收件人的电子邮件或名字
+- date：如果存在，日期（首选 ISO 格式）
+- subject：主题行，如果存在
+- action_items：任务列表，有可用的受派人和截止日期
+- amounts：货币值列表，含货币和背景
+- entities：提及的人、组织、地点、部门
 
-## Format for Each Example
-Each example must be a JSON object with exactly three fields:
-- "instruction": The task instruction (keep consistent)
-- "input": A realistic business communication (the raw text)
-- "output": The expected JSON extraction (valid JSON string)
+## 每个示例的格式
+每个示例必须是恰好有三个字段的 JSON 对象：
+- "instruction"：任务指令（保持一致）
+- "input"：现实的商业通信（原始文本）
+- "output"：预期的 JSON 提取（有效的 JSON 字符串）
 
-## Diversity Guidelines
-- Mix communication types: formal emails, quick messages, memos, reports
-- Vary length: 2 sentences to 15 sentences
-- Vary complexity: simple (1-2 fields) to complex (5+ fields)
-- Include different industries and departments
-- Mix languages styles: formal, casual, technical
+## 多样性指南
+- 混合通信类型：正式电子邮件、快速消息、备忘录、报告
+- 变化长度：2 到 15 句
+- 变化复杂性：简单（1-2 个字段）到复杂（5+ 个字段）
+- 包括不同的行业和部门
+- 混合语言风格：正式、随意、技术性
 
-## Quality Rules
-- All JSON in the output field must be valid and parseable
-- Only extract information explicitly present in the input text
-- Omit fields that have no data in the input (do not include empty arrays)
-- Use consistent field naming
+## 质量规则
+- 输出字段中的所有 JSON 必须有效且可解析
+- 仅提取输入文本中明确存在的信息
+- 省略输入中没有数据的字段（不包括空数组）
+- 使用一致的字段命名
 """

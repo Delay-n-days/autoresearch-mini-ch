@@ -1,26 +1,26 @@
-# Example Use Cases
+# 示例用途
 
-Each file in this directory defines a complete use case you can plug into `autodata_research.ipynb`. Every file exports exactly **4 variables**:
+此目录中的每个文件都定义了一个完整的用途，您可以插入 `autodata_research.ipynb`。每个文件都导出恰好 **4 个变量**：
 
-| Variable | What it controls |
+| 变量 | 它控制什么 |
 |----------|-----------------|
-| `TASK_DESCRIPTION` | Tells the researcher agent what the task is, so it can reason about improvements |
-| `TASK_INSTRUCTION` | The prompt the fine-tuned model receives at inference time (user-facing instruction) |
-| `VALIDATION_SET` | 10 golden input/output pairs used to score each experiment (hidden from the researcher) |
-| `INITIAL_PROMPT_CONFIG` | Starting instructions for synthetic data generation (this is what the researcher iterates on) |
+| `TASK_DESCRIPTION` | 告诉研究员代理任务是什么，以便它可以推理改进 |
+| `TASK_INSTRUCTION` | 微调模型在推理时接收的提示词（用户界面指令） |
+| `VALIDATION_SET` | 10 个黄金输入/输出对，用于评分每个实验（对研究员隐藏） |
+| `INITIAL_PROMPT_CONFIG` | 合成数据生成的初始指令（这是研究员迭代的内容） |
 
-## Available Examples
+## 可用示例
 
-| File | Task Type | Description |
+| 文件 | 任务类型 | 描述 |
 |------|-----------|-------------|
-| `email_extraction.py` | Extraction | Extract structured info from business emails |
-| `customer_support_classification.py` | Classification | Route support tickets by category, priority, and sentiment |
-| `sql_query_generation.py` | Code generation | Convert natural language questions to SQL queries |
-| `sentiment_analysis_with_reasoning.py` | Analysis + CoT | Analyze product reviews with structured reasoning |
+| `email_extraction.py` | 提取 | 从商业电子邮件提取结构化信息 |
+| `customer_support_classification.py` | 分类 | 按类别、优先级和情感路由支持票证 |
+| `sql_query_generation.py` | 代码生成 | 将自然语言问题转换为 SQL 查询 |
+| `sentiment_analysis_with_reasoning.py` | 分析 + CoT | 用结构化推理分析产品评价 |
 
-## How to Use
+## 如何使用
 
-### With the modular architecture (recommended)
+### 使用模块化架构（推荐）
 
 ```python
 from run import run_experiment_loop, load_task
@@ -29,49 +29,49 @@ task = load_task("examples/sentiment_analysis_with_reasoning.py")
 history, best = run_experiment_loop(**task)
 ```
 
-Or from the command line:
+或从命令行：
 
 ```bash
 python run.py --task examples/sentiment_analysis_with_reasoning.py
 ```
 
-### With the original notebook
+### 使用原始笔记本
 
-1. **Open** `autodata_research.ipynb` in Google Colab
+1. **打开** Google Colab 中的 `autodata_research.ipynb`
 
-2. **Pick an example** from this directory and open the `.py` file
+2. **从此目录选择一个示例**并打开 `.py` 文件
 
-3. **Copy the 4 variables** into the notebook:
-   - `TASK_DESCRIPTION` and `TASK_INSTRUCTION` → paste into **Cell: "2. Define Your Task"**
-   - `VALIDATION_SET` → paste into the same cell, replacing the existing validation set
-   - `INITIAL_PROMPT_CONFIG` → paste into **Cell: "3. Initial Prompt Configuration"**
+3. **将 4 个变量复制**到笔记本中：
+   - `TASK_DESCRIPTION` 和 `TASK_INSTRUCTION` → 粘贴到 **单元格："2. 定义您的任务"**
+   - `VALIDATION_SET` → 粘贴到同一个单元格，替换现有验证集
+   - `INITIAL_PROMPT_CONFIG` → 粘贴到 **单元格："3. 初始提示词配置"**
 
-4. **Run all cells** — the experiment loop will use your new task
+4. **运行所有单元格** — 实验循环将使用您的新任务
 
-## Creating Your Own Use Case
+## 创建您自己的用途
 
-Use these examples as templates. To create your own:
+使用这些示例作为模板。要创建您自己的：
 
-1. **Start with the task description.** What should the fine-tuned model do? Be specific.
+1. **从任务描述开始。** 微调模型应该做什么？要具体。
 
-2. **Write the instruction.** This is what users will send to the model. Keep it concise — the model sees this for every input at inference time.
+2. **编写指令。** 这是用户将发送给模型的内容。保持简洁 — 模型在推理时为每个输入看到这个。
 
-3. **Create 10-12 validation examples.** This is the most important part:
-   - Include 3-4 easy examples (clear-cut, common cases)
-   - Include 3-4 medium examples (typical real-world inputs)
-   - Include 3-4 hard examples (edge cases, ambiguity, unusual formats)
-   - Make expected outputs deterministic — avoid cases with multiple valid answers
-   - Use consistent JSON formatting across all examples
+3. **创建 10-12 个验证示例。** 这是最重要的部分：
+   - 包括 3-4 个简单示例（清晰、常见情况）
+   - 包括 3-4 个中等示例（典型现实世界输入）
+   - 包括 3-4 个困难示例（边界情况、歧义、不寻常格式）
+   - 使预期输出确定性 — 避免有多个正确答案的情况
+   - 在所有示例中使用一致的 JSON 格式
 
-4. **Write the initial prompt config.** Tell Claude how to generate training data:
-   - Describe the output schema explicitly
-   - List diversity guidelines (what variety should the generated data cover?)
-   - Add quality rules (what makes a good vs. bad example?)
-   - Specify the exact format: `{"instruction": "...", "input": "...", "output": "..."}`
+4. **编写初始提示词配置。** 告诉 Claude 如何生成训练数据：
+   - 明确描述输出模式
+   - 列出多样性指南（生成的数据应该涵盖什么多样性？）
+   - 添加质量规则（什么是好与坏的示例？）
+   - 指定确切格式：`{"instruction": "...", "input": "...", "output": "..."}`
 
-## Tips
+## 提示
 
-- The researcher agent never sees `VALIDATION_SET` — it only gets accuracy scores. This prevents overfitting to the validation examples.
-- Start with a simple `INITIAL_PROMPT_CONFIG`. The researcher agent's job is to improve it.
-- If your baseline accuracy is very low (< 20%), your task might be too hard for the small model, or your prompt config may have formatting issues.
-- Keep `TASK_INSTRUCTION` identical between your prompt config's instruction field and the notebook variable — mismatches hurt accuracy.
+- 研究员代理从不看到 `VALIDATION_SET` — 它只获得精度分数。这防止了对验证示例的过度拟合。
+- 从简单的 `INITIAL_PROMPT_CONFIG` 开始。研究员代理的工作是改进它。
+- 如果您的基线精度很低（< 20%），您的任务对小型模型来说可能太难了，或者您的提示词配置可能有格式问题。
+- 保持 `TASK_INSTRUCTION` 在您的提示词配置的指令字段和笔记本变量之间相同 — 不匹配会伤害精度。
